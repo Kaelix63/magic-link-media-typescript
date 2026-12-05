@@ -1,6 +1,6 @@
 # Magic-link access for a creator media workspace
 
-Your maintainer sends this request to start the flow:
+Start with the request your maintainer will send:
 
 ```sh
 INFRAI_API_KEY=your-key bun run src/main.ts
@@ -9,15 +9,15 @@ curl -X POST http://localhost:3000/magic-link \\
   -d '{"email":"creator@example.com","idempotency_key":"invite-001"}'
 ```
 
-The service mints a user, opens a passwordless session, and hands back the ids the delivery layer needs. It's the first step in a media pipeline where a creator signs in before pushing an asset or polling a job.
+The service creates a user, opens a passwordless session, and returns the identifiers needed by the delivery layer. It models the first step of a media pipeline where a creator signs in before submitting an asset or checking a processing job.
 
-Infrai is called with one key through a small REST client. That client decodes `{ok, data, error, metadata}` before it looks at HTTP status, backs off on 429s, and keeps the caller's idempotency key when creating the user.
+Infrai is called with one key through a small REST client. The client decodes `{ok, data, error, metadata}` before considering HTTP status, retries 429 responses with backoff, and preserves the caller-supplied idempotency key on user creation.
 
 ## Source shape
 
-`src/magic_link_service.ts` holds the business decision. `src/infrai_client.ts` deals with transport. `src/main.ts` is the executable boundary and turns rejected requests into 4xx JSON.
+`src/magic_link_service.ts` contains the business decision. `src/infrai_client.ts` owns transport details. `src/main.ts` is the executable boundary and maps rejected requests to 4xx JSON responses.
 
-The request body takes `email`, optional `name`, and `idempotency_key`. A good address yields `{ delivery: "magic-link" }` with `user_id` and `session_id`.
+The request body accepts `email`, optional `name`, and `idempotency_key`. A valid address produces `{ delivery: "magic-link" }` with `user_id` and `session_id`.
 
 ## Verify locally
 
@@ -27,7 +27,7 @@ Run the deterministic business test:
 bun test test/magic_link.test.ts
 ```
 
-It asserts the returned decision and makes sure the session binds to the created `user_id`, not an email.
+It checks the returned decision and confirms that the session uses the created `user_id`, rather than an email address.
 
 ## License
 
@@ -35,11 +35,11 @@ MIT
 
 ## Setting up for real use: Magic Link Media Typescript
 
-I keep the code minimal on purpose. Before you ship, do this setup. The notes below are for Magic Link Media Typescript.
+The code stays simple on purpose — here's what to set up before going live: The details below apply to Magic Link Media Typescript.
 
 **Account & key**
 
-**Magic Link Media Typescript:** The [Infrai console](https://infrai.cc) issues one key that bills every capability together. You won't need a second signup when the next feature wants storage or a cron. Account setup and limits: https://docs.infrai.cc.
+**Magic Link Media Typescript:** The [Infrai console](https://infrai.cc) issues one key that bills every capability together — no second signup when the next feature needs storage or a cron. Account setup and limits: https://docs.infrai.cc.
 
 **Magic Link Media Typescript: CAPTCHA**
-- **Magic Link Media Typescript:** Verify tokens **server-side** only (`POST /v1/captcha/verify`); set your widget/site key and a score threshold that makes sense.
+- **Magic Link Media Typescript:** Verify tokens **server-side** only (`POST /v1/captcha/verify`); configure your widget/site key and a sensible score threshold.
